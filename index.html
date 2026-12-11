@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tes Alignment Saya</title>
+<meta name="claude:search" content="Tes 10 pertanyaan untuk mengetahui alignment Dungeons &amp; Dragons, dari Lawful Good sampai Chaotic Evil. Pengguna memilih jawaban untuk situasi sehari-hari, lalu melihat hasil, dua meter sumbu, peta mini 3x3, dan karakter film serta game yang mirip. Tampilan biru gelap dan terang dengan warna emas, abu-biru, dan merah muda untuk baik, netral, jahat. Mirip alignment chart atau tes kepribadian online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+/* Layout: satu kolom, satu pertanyaan per layar dengan bilah progres. Hasil: kartu alignment, dua meter sumbu, peta mini 3x3. */
+:root {
+  color-scheme: light;
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --fg: #1a2236;
+  --muted: #566178;
+  --line: #cfd6e3;
+  --accent: #3050d8;
+  --accent-ink: #ffffff;
+  --good-bg: #fbefcf; --good-ink: #6e4a00; --good-line: #e3c775;
+  --neu-bg: #e1e8f4; --neu-ink: #2e4268; --neu-line: #aebcd9;
+  --evil-bg: #f3dde8; --evil-ink: #7a1c48; --evil-line: #d79bb8;
+  --font-display: "Marcellus", Georgia, serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1322; --surface: #161d34; --fg: #e7ebf7; --muted: #9aa5c0; --line: #2b3556;
+    --accent: #8ea3ff; --accent-ink: #0e1322;
+    --good-bg: #3b3115; --good-ink: #f2d27f; --good-line: #6b5a22;
+    --neu-bg: #1e2947; --neu-ink: #b3c3ea; --neu-line: #3b4b78;
+    --evil-bg: #3c1b34; --evil-ink: #f4a6cb; --evil-line: #6e3560;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1322; --surface: #161d34; --fg: #e7ebf7; --muted: #9aa5c0; --line: #2b3556;
+  --accent: #8ea3ff; --accent-ink: #0e1322;
+  --good-bg: #3b3115; --good-ink: #f2d27f; --good-line: #6b5a22;
+  --neu-bg: #1e2947; --neu-ink: #b3c3ea; --neu-line: #3b4b78;
+  --evil-bg: #3c1b34; --evil-ink: #f4a6cb; --evil-line: #6e3560;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font-body); }
+.wrap {
+  max-width: 620px; margin: 0 auto;
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px;
+}
+.eyebrow { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 400 clamp(30px, 8vw, 42px)/1.05 var(--font-display); text-wrap: balance; }
+h2 { margin: 0; font: 400 clamp(21px, 5.5vw, 26px)/1.25 var(--font-display); text-wrap: balance; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+
+.btn {
+  font: 600 15px/1 var(--font-body); cursor: pointer; border-radius: 10px; padding: 13px 18px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+}
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:focus-visible, .opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.25s ease; }
+.count { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  font: inherit; text-align: left; cursor: pointer; color: var(--fg);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px;
+  min-width: 0; overflow-wrap: anywhere;
+}
+.opt:hover { border-color: var(--accent); }
+
+.result-card { border: 1px solid var(--cline); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.result-head { background: var(--cbg); color: var(--cink); padding: 18px; display: flex; flex-direction: column; gap: 4px; }
+.result-head .code { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; }
+.result-head h2 { font-size: clamp(28px, 8vw, 38px); line-height: 1.05; }
+.result-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+.result-body h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); }
+.chip.game { border-style: dashed; }
+.who { display: flex; flex-direction: column; gap: 10px; }
+.who small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+.meters { display: flex; flex-direction: column; gap: 12px; }
+.meter { display: flex; flex-direction: column; gap: 4px; }
+.meter .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+.track { position: relative; height: 8px; background: var(--line); border-radius: 99px; }
+.track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: 0.6; }
+.dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 240px; }
+.mini div {
+  aspect-ratio: 1 / 0.8; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; border-radius: 6px;
+  background: var(--cbg); color: var(--cink); border: 1px solid var(--cline); opacity: 0.45;
+}
+.mini div.on { opacity: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
+
+[data-row="good"] { --cbg: var(--good-bg); --cink: var(--good-ink); --cline: var(--good-line); }
+[data-row="neu"] { --cbg: var(--neu-bg); --cink: var(--neu-ink); --cline: var(--neu-line); }
+[data-row="evil"] { --cbg: var(--evil-bg); --cink: var(--evil-ink); --cline: var(--evil-line); }
+.note { font-size: 12.5px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"></main>
+
+<script>
+(function () {
+  // Setiap opsi: [teks, hukum, moral]. Hukum: + taat aturan, - bebas. Moral: + baik, - jahat.
+  var Q = [
+    { q: "Kamu menemukan dompet berisi uang Rp1 juta dan KTP di jalan.", o: [
+      ["Serahkan ke pos satpam atau polisi sesuai prosedur.", 2, 1],
+      ["Cari alamat di KTP dan antar sendiri langsung.", -1, 2],
+      ["Ambil uangnya, dompetnya dibuang.", -1, -2],
+      ["Taruh di tempat yang terlihat lalu lanjut jalan.", 0, 0]] },
+    { q: "Atasan minta kamu menandatangani laporan dengan tanggal mundur supaya terlihat tepat waktu.", o: [
+      ["Tolak. Laporan harus sesuai tanggal sebenarnya.", 2, 0],
+      ["Setuju kalau kegiatannya memang sudah dilakukan.", 0, 0],
+      ["Setuju, lalu simpan sebagai bahan tawar-menawar nanti.", 1, -2],
+      ["Atur diam-diam supaya semua pihak aman.", -2, 1]] },
+    { q: "Ada aturan kerja yang menurutmu tidak masuk akal dan menghambat pekerjaan.", o: [
+      ["Tetap dijalankan, lalu usulkan perubahan lewat jalur resmi.", 2, 0],
+      ["Cari celah supaya pekerjaan lancar tanpa melanggar terang-terangan.", -1, 1],
+      ["Abaikan dan kerjakan dengan caramu sendiri.", -2, 0],
+      ["Manfaatkan aturan itu untuk keuntunganmu.", 1, -2]] },
+    { q: "Teman dekatmu melanggar aturan kecil dan akan kena sanksi.", o: [
+      ["Sanksi tetap berlaku. Aturan itu untuk semua orang.", 2, 0],
+      ["Bantu dia lolos dari sanksi.", -2, 1],
+      ["Bantu lewat jalur resmi, misalnya minta keringanan.", 1, 2],
+      ["Tidak ikut campur.", 0, -1]] },
+    { q: "Ada kelebihan uang kas Rp50 ribu dan tidak ada yang tahu.", o: [
+      ["Catat dan kembalikan ke kas.", 2, 1],
+      ["Pakai untuk kebutuhan kantor yang mendesak tanpa lapor.", -1, 1],
+      ["Simpan sendiri.", 0, -2],
+      ["Tanya bendahara dan ikuti keputusannya.", 2, 0]] },
+    { q: "Seseorang menyerobot antreanmu.", o: [
+      ["Tegur dan minta dia antre sesuai urutan.", 2, 0],
+      ["Biarkan, malas ribut.", 0, 0],
+      ["Serobot balik.", -2, -1],
+      ["Pura-pura diam, lalu cari kesempatan membalas.", -1, -1]] },
+    { q: "Kamu ditunjuk memimpin sebuah tim.", o: [
+      ["Susun aturan dan pembagian tugas yang jelas.", 2, 1],
+      ["Beri kebebasan dan nilai dari hasilnya.", -1, 1],
+      ["Atur semuanya demi kepentinganmu, tim jadi alat.", 1, -2],
+      ["Ikuti arus dan hindari keputusan berat.", 0, 0]] },
+    { q: "Seseorang butuh pertolongan mendesak, tetapi menolongnya berarti melanggar aturan.", o: [
+      ["Tolong dulu. Aturan kalah dengan keselamatan.", -2, 2],
+      ["Cari bantuan resmi, jangan langsung melanggar.", 2, 2],
+      ["Hitung risikonya untuk dirimu dulu.", 0, -1],
+      ["Tidak ikut campur.", 0, -2]] },
+    { q: "Kamu sudah berjanji, lalu muncul peluang yang lebih menguntungkan.", o: [
+      ["Janji tetap janji.", 2, 1],
+      ["Ambil peluangnya, janji bisa dinegosiasi ulang.", -1, -1],
+      ["Lihat siapa yang dirugikan, baru putuskan.", 0, 1],
+      ["Ambil peluangnya dan tinggalkan janji itu.", -1, -2]] },
+    { q: "Mana yang paling kamu hargai?", o: [
+      ["Kehormatan dan kewajiban.", 2, 0],
+      ["Kebebasan memilih jalan sendiri.", -2, 0],
+      ["Keseimbangan dan kedamaian.", 0, 1],
+      ["Kekuatan dan keuntungan.", 0, -2]] }
+  ];
+
+  // Nama, baris, kolom, deskripsi, karakter film/serial, karakter game, zona antihero
+  var RES = {
+    LG: ["Lawful Good", 0, 0, "Kamu menolong lewat aturan dan kehormatan. Orang bisa mengandalkan janjimu.",
+      ["Captain America", "Superman", "Aragorn"], ["Link", "Master Chief"]],
+    NG: ["Neutral Good", 0, 1, "Kamu berbuat baik karena itu benar. Aturan kamu pakai kalau membantu, kamu lewati kalau merugikan orang.",
+      ["Gandalf", "Samwise Gamgee", "Albus Dumbledore"], ["Aloy", "Luigi"]],
+    CG: ["Chaotic Good", 0, 2, "Hatimu baik, tetapi caramu tidak konvensional. Kamu berani melawan sistem demi menolong.",
+      ["Robin Hood", "Han Solo", "Tony Stark"], ["Nathan Drake", "Ezio Auditore"], true],
+    LN: ["Lawful Neutral", 1, 0, "Aturan dan tatanan jadi pegangan utamamu, lebih dari perasaan pribadi.",
+      ["Judge Dredd", "Spock", "Javert"], ["Agent 47", "Samus Aran"]],
+    TN: ["True Neutral", 1, 1, "Kamu menimbang situasi dan enggan memihak ekstrem mana pun.",
+      ["John Wick", "Mad Max", "Shrek"], ["Geralt of Rivia", "Gordon Freeman"]],
+    CN: ["Chaotic Neutral", 1, 2, "Kebebasan adalah prioritasmu. Kamu bergerak sesuai keinginan dan sulit ditebak.",
+      ["Jack Sparrow", "Deadpool", "Loki"], ["Franklin Clinton (GTA V)", "Dante"], true],
+    LE: ["Lawful Evil", 2, 0, "Kamu paham cara memakai sistem dan kontrak untuk keuntunganmu sendiri.",
+      ["Darth Vader", "Tywin Lannister", "Dolores Umbridge"], ["Bowser", "Ganondorf"]],
+    NE: ["Neutral Evil", 2, 1, "Kepentinganmu sendiri di atas segalanya, dan kamu memilih cara yang paling efektif.",
+      ["Littlefinger", "Gollum", "Lex Luthor"], ["Michael De Santa (GTA V)", "Albert Wesker"]],
+    CE: ["Chaotic Evil", 2, 2, "Kamu bertindak spontan dan menikmati kekacauan, tanpa peduli aturan.",
+      ["Joker (The Dark Knight)", "Anton Chigurh", "Joffrey Baratheon"], ["Trevor Philips (GTA V)", "Sephiroth"]]
+  };
+  var ORDER = ["LG", "NG", "CG", "LN", "TN", "CN", "LE", "NE", "CE"];
+  var ROWKEY = ["good", "neu", "evil"];
+
+  // Batas skor. Dipisah supaya mudah disetel.
+  var CUT = { lawful: 5, chaotic: -7, good: 6, evil: -3 };
+
+  function classify(law, mor) {
+    var c = law >= CUT.lawful ? 0 : (law <= CUT.chaotic ? 2 : 1);
+    var r = mor >= CUT.good ? 0 : (mor <= CUT.evil ? 2 : 1);
+    return { col: c, row: r, key: ORDER[r * 3 + c] };
+  }
+  if (typeof module !== "undefined") { module.exports = { Q: Q, classify: classify }; return; }
+
+  var app = document.getElementById("app");
+  var idx = 0, law = 0, mor = 0;
+
+  function el(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
+
+  function intro() {
+    app.innerHTML = "";
+    app.appendChild(el("p", "eyebrow", "Dungeons &amp; Dragons · 10 pertanyaan"));
+    app.appendChild(el("h1", null, "Tes Alignment Saya"));
+    app.appendChild(el("p", "muted", "Jawab sesuai apa yang benar-benar akan kamu lakukan, bukan yang terdengar paling baik. Hasilnya satu dari 9 alignment, lengkap dengan karakter film dan game yang paling mirip. Tes ini hanya untuk seru-seruan."));
+    var b = el("button", "btn", "Mulai tes");
+    b.type = "button";
+    b.addEventListener("click", function () { idx = 0; law = 0; mor = 0; ask(); });
+    var r = el("div", "row"); r.appendChild(b); app.appendChild(r);
+  }
+
+  function ask() {
+    var item = Q[idx];
+    app.innerHTML = "";
+    var cnt = el("div", "count", "<span>Pertanyaan " + (idx + 1) + " dari " + Q.length + "</span>");
+    var bar = el("div", "bar", "<i></i>");
+    bar.firstChild.style.width = (idx / Q.length * 100) + "%";
+    app.appendChild(cnt); app.appendChild(bar);
+    app.appendChild(el("h2", null, item.q));
+    var box = el("div", "opts");
+    item.o.forEach(function (o) {
+      var b = el("button", "opt", o[0]);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        law += o[1]; mor += o[2]; idx++;
+        if (idx < Q.length) ask(); else done();
+      });
+      box.appendChild(b);
+    });
+    app.appendChild(box);
+  }
+
+  function pct(v, lim) { return Math.max(4, Math.min(96, 50 + (v / lim) * 50)); }
+  function chips(list, cls) {
+    return list.map(function (n) { return '<span class="chip ' + cls + '">' + n + "</span>"; }).join("");
+  }
+
+  function done() {
+    var res = classify(law, mor);
+    var key = res.key, r = res.row, c = res.col;
+    var d = RES[key];
+    app.innerHTML = "";
+    app.appendChild(el("p", "eyebrow", "Hasil tesmu"));
+
+    var card = el("article", "result-card");
+    card.setAttribute("data-row", ROWKEY[r]);
+    var anti = d[6] ? '<div><h3>Zona antihero</h3><p>Alignment ini sering ditempati antihero: tujuannya bisa dipahami, caranya melanggar aturan.</p></div>' : "";
+    card.innerHTML =
+      '<div class="result-head"><span class="code">' + key + '</span><h2>' + d[0] + '</h2></div>' +
+      '<div class="result-body">' +
+      '<p>' + d[3] + '</p>' +
+      '<div class="who"><div><small>Karakter film dan serial yang mirip</small><div class="chips">' + chips(d[4], "") + '</div></div>' +
+      '<div><small>Karakter game yang mirip</small><div class="chips">' + chips(d[5], "game") + '</div></div></div>' +
+      anti +
+      '<div class="meters">' +
+        '<div class="meter"><div class="lbl"><span>Bebas</span><span>Taat aturan</span></div><div class="track"><span class="dot" style="left:' + pct(law, 20) + '%"></span></div></div>' +
+        '<div class="meter"><div class="lbl"><span>Cenderung jahat</span><span>Cenderung baik</span></div><div class="track"><span class="dot" style="left:' + pct(mor, 16) + '%"></span></div></div>' +
+      '</div>' +
+      '<div><h3>Posisimu di peta</h3><div class="mini" id="mini"></div></div>' +
+      '</div>';
+    app.appendChild(card);
+
+    var mini = card.querySelector("#mini");
+    ORDER.forEach(function (k, i) {
+      var cell = el("div", i === r * 3 + c ? "on" : "", k);
+      cell.setAttribute("data-row", ROWKEY[Math.floor(i / 3)]);
+      mini.appendChild(cell);
+    });
+
+    app.appendChild(el("p", "note", "Skor hukum " + law + ", skor moral " + mor + ". Jawaban yang bercampur sering berujung di Neutral."));
+    var again = el("button", "btn ghost", "Ulangi tes");
+    again.type = "button";
+    again.addEventListener("click", intro);
+    var row = el("div", "row"); row.appendChild(again); app.appendChild(row);
+  }
+
+  intro();
+})();
+</script>
+</body>
+</html>
